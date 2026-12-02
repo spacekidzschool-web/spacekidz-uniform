@@ -128,7 +128,7 @@
 
     <section class="card" id="s2">
       <div class="card-head"><div class="num">2</div><h2>Choose uniform items</h2></div>
-      <p class="note"><strong>Bundle prices apply automatically.</strong> Buy 2 or 5 shirts of the same type and you pay the bundle price — even if you mix colours and sizes.</p>
+      <p class="note"><strong>Pre-School Sports Set — R290 per set.</strong> Each set is an embroidered golf shirt (navy or light blue) with navy shorts. Sizes 1–7 years. Matching bucket hat R115. Tracksuit R520.</p>
       <div class="products" id="products"></div>
       <div class="cart">
         <h3>Your order</h3>
@@ -185,13 +185,10 @@ const CONFIG = {
 };
 /* ================================================== */
 
-const COLOURS = ["Black","White","Navy","Blue","Grey","Green","Yellow","Orange","Pink","Apricot"];
-const SHIRT_SIZES = ["1-2","2-3","3-4","4-5","5-6","6-7","7-8"];
 const PRODUCTS = [
-  {id:"ss", name:"Short-sleeve T-shirt", season:"Summer", sizes:SHIRT_SIZES, colours:COLOURS, bundle:{1:130,2:250,5:600}},
-  {id:"ls", name:"Long-sleeve T-shirt",  season:"Winter", sizes:SHIRT_SIZES, colours:COLOURS, bundle:{1:160,2:300,5:725}},
-  {id:"ts", name:"Tracksuit",            season:"Winter", sizes:["2-3","3-4","4-5","5-6","6-7"], colours:["Navy & Blue"], price:520},
-  {id:"dm", name:"Dri-Mac Jacket",       season:"Winter", sizes:["2-3","3-4","4-5","5-6","6-7","7-8"], colours:["Navy"], price:290}
+  {id:"set", name:"Sports Set", unit:"set", desc:"Golf shirt with embroidered SpaceKidz logo + navy shorts with light blue trim", sizes:["1-2","2-3","3-4","4-5","5-6","6-7"], colours:["Navy","Light Blue"], price:290},
+  {id:"ts", name:"Tracksuit", unit:"tracksuit", desc:"Navy & blue", sizes:["2-3","3-4","4-5","5-6","6-7"], colours:["Navy & Blue"], price:520},
+  {id:"hat", name:"Bucket Hat", unit:"hat", desc:"Navy, embroidered SpaceKidz logo, with chin strap", sizes:["One size"], colours:["Navy"], price:115}
 ];
 const byId = Object.fromEntries(PRODUCTS.map(p => [p.id, p]));
 let cart = [];
@@ -226,12 +223,13 @@ function calc(){
   return {total, full, savings: full - total, count, groups};
 }
 
-const SWATCH = {Black:"#1b1b1b",White:"#ffffff",Navy:"#1d2a5b",Blue:"#2f6fd6",Grey:"#9aa0a6",Green:"#2e9e4f",Yellow:"#ffd23f",Orange:"#ff8a1f",Pink:"#ff8fc1",Apricot:"#fbc4a0"};
+const SWATCH = {Black:"#1b1b1b",White:"#ffffff",Navy:"#1d2a5b",Blue:"#2f6fd6",Grey:"#9aa0a6",Green:"#2e9e4f",Yellow:"#ffd23f",Orange:"#ff8a1f",Pink:"#ff8fc1",Apricot:"#fbc4a0","Light Blue":"#9cc9f0"};
 const picks = {}; // pid -> qty per colour index
 
 function renderProducts(){
   $("products").innerHTML = PRODUCTS.map(p => {
-    const price = p.bundle ? `${R(p.bundle[1])} each · 2 for ${R(p.bundle[2])} · 5 for ${R(p.bundle[5])}` : R(p.price);
+    const price = (p.bundle ? `${R(p.bundle[1])} each · 2 for ${R(p.bundle[2])} · 5 for ${R(p.bundle[5])}` : `${R(p.price)} per ${p.unit||"item"}`)
+      + (p.desc ? `<div class="pick-hint" style="font-weight:600">${p.desc}</div>` : "");
     if (p.colours.length > 1){
       picks[p.id] = p.colours.map(() => 0);
       const grid = p.colours.map((c,i) => `<div class="cq" id="cq_${p.id}_${i}">
@@ -241,10 +239,10 @@ function renderProducts(){
           <button type="button" class="step" data-step="${p.id}|${i}|1" aria-label="More ${c}">+</button>
         </div>`).join("");
       return `<div class="product">
-        <h3>${p.name}<span class="tag ${p.season.toLowerCase()}">${p.season}</span></h3>
+        <h3>${p.name}</h3>
         <div class="price">${price}</div>
         <select id="s_${p.id}" aria-label="Size"><option value="">Choose size (yrs)</option>${p.sizes.map(s=>`<option>${s}</option>`).join("")}</select>
-        <p class="pick-hint">Tap <strong>+</strong> on each colour you want — you can choose as many colours as you like.</p>
+        <p class="pick-hint">Tap <strong>+</strong> on each shirt colour you want — you can mix colours.</p>
         <div class="colours">${grid}</div>
         <button type="button" class="btn btn-add" data-add="${p.id}" id="b_${p.id}">+ Add to order</button>
         <p class="added" id="a_${p.id}"></p>
@@ -256,10 +254,10 @@ function renderProducts(){
       : `<div class="fixed">${p.colours[0]}</div>`;
     const qty = Array.from({length:10},(_,i)=>`<option>${i+1}</option>`).join("");
     return `<div class="product">
-      <h3>${p.name}<span class="tag ${p.season.toLowerCase()}">${p.season}</span></h3>
+      <h3>${p.name}</h3>
       <div class="price">${price}</div>
       <div class="row">
-        <select id="s_${p.id}" aria-label="Size"><option value="">Size (yrs)</option>${p.sizes.map(s=>`<option>${s}</option>`).join("")}</select>
+        ${p.sizes.length > 1 ? `<select id="s_${p.id}" aria-label="Size"><option value="">Size (yrs)</option>${p.sizes.map(s=>`<option>${s}</option>`).join("")}</select>` : `<div class="fixed">${p.sizes[0]}</div>`}
         ${colour}
         <select id="q_${p.id}" aria-label="Quantity">${qty}</select>
       </div>
@@ -300,17 +298,17 @@ function addItem(pid){
     q.forEach((n,i) => { if (n) putInCart(pid, size, p.colours[i], n); });
     p.colours.forEach((_,i) => { q[i] = 0; $(`n_${pid}_${i}`).textContent = 0; $(`cq_${pid}_${i}`).classList.remove("on"); });
     $("b_"+pid).textContent = "+ Add to order"; sEl.value = "";
-    $("a_"+pid).style.color = ""; flashAdded(pid, `✓ ${tot} shirt${tot>1?"s":""} (size ${size}) added to your order`);
+    $("a_"+pid).style.color = ""; flashAdded(pid, `✓ ${tot} ${p.unit||"item"}${tot>1?"s":""} (size ${size}) added to your order`);
     renderCart(); return;
   }
   const sEl = $("s_"+pid), cEl = $("c_"+pid);
-  const size = sEl.value, colour = cEl ? cEl.value : p.colours[0], qty = parseInt($("q_"+pid).value, 10);
-  sEl.classList.toggle("invalid", !size);
+  const size = sEl ? sEl.value : p.sizes[0], colour = cEl ? cEl.value : p.colours[0], qty = parseInt($("q_"+pid).value, 10);
+  if (sEl) sEl.classList.toggle("invalid", !size);
   if (cEl) cEl.classList.toggle("invalid", !colour);
   if (!size || !colour) return;
   putInCart(pid, size, colour, qty);
-  sEl.value = ""; if (cEl) cEl.value = ""; $("q_"+pid).value = "1";
-  flashAdded(pid, `✓ ${qty} × ${p.name} (size ${size}) added to your order`);
+  if (sEl) sEl.value = ""; if (cEl) cEl.value = ""; $("q_"+pid).value = "1";
+  flashAdded(pid, `✓ ${qty} × ${p.name}${p.sizes.length>1?` (size ${size})`:""} added to your order`);
   renderCart();
 }
 
@@ -322,7 +320,7 @@ function renderCart(){
   } else {
     $("cartLines").innerHTML = cart.map((c,i) => {
       const p = byId[c.pid];
-      return `<div class="line"><span><strong>${c.qty} ×</strong> ${p.name} · size ${c.size} · ${c.colour}</span><button type="button" class="rm" data-rm="${i}">Remove</button></div>`;
+      return `<div class="line"><span><strong>${c.qty} ×</strong> ${p.name} · ${p.sizes.length>1?"size "+c.size+" · ":""}${c.colour}${p.id==="set"?" shirt":""}</span><button type="button" class="rm" data-rm="${i}">Remove</button></div>`;
     }).join("") + t.groups.map(g => `<div class="group"><span><strong>${g.label}</strong><br>${g.detail}</span><strong>${R(g.amount)}</strong></div>`).join("");
     $("totals").innerHTML =
       (t.savings > 0 ? `<div class="save"><span>Bundle savings</span><span>– ${R(t.savings)}</span></div>` : "") +
